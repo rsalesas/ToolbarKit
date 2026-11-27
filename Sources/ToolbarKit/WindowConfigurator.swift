@@ -42,13 +42,13 @@ struct WindowConfigurator: NSViewRepresentable {
         let view = WindowObserverView()
         view.size = size
         view.onChange = onChange
-        view.barHost.rootView = bar
+        view.barHost.bar = bar
         return view
     }
 
     func updateNSView(_ view: WindowObserverView, context: Context) {
         view.onChange = onChange
-        view.barHost.rootView = bar
+        view.barHost.bar = bar
         if view.size != size {
             view.size = size
             view.configure()
@@ -61,7 +61,6 @@ final class WindowObserverView: NSView {
     var size: TitlebarSize = .large
     var onChange: (TitlebarMetrics) -> Void = { _ in }
     private var tokens: [NSObjectProtocol] = []
-    private var appearanceObservation: NSKeyValueObservation?
     private var lastMetrics = TitlebarMetrics()
     /// The last height measured outside full screen, where the toolbar moves
     /// into a window of its own and the content's titlebar band is empty.
@@ -72,23 +71,15 @@ final class WindowObserverView: NSView {
     /// band, whatever is drawn there, so controls laid over it from the content
     /// view could not be clicked. Views in an accessory are the titlebar's own,
     /// and AppKit delivers their clicks as it does anywhere else.
-    let barHost = NSHostingView(rootView: AnyView(EmptyView()))
+    let barHost = BarHostingView(rootView: AnyView(EmptyView()))
     private let accessory = NSTitlebarAccessoryViewController()
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         for token in tokens { NotificationCenter.default.removeObserver(token) }
         tokens = []
-        appearanceObservation = nil
         guard let window else { return }
         configure()
-        // The titlebar accessory doesn't follow an appearance change made while the
-        // window is open (System Settings, or NSApp.appearance): the bar kept the
-        // colours it launched with, black text on a dark bar. Hand it the window's.
-        appearanceObservation = window.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] window, _ in
-            let appearance = window.effectiveAppearance
-            DispatchQueue.main.async { self?.barHost.appearance = appearance }
-        }
         let names: [Notification.Name] = [
             NSWindow.didResizeNotification,
             NSWindow.didEnterFullScreenNotification,
@@ -159,5 +150,35 @@ final class TitlebarSizingToolbar: NSToolbar {
         super.init(identifier: "ToolbarKit.titlebar")
         allowsUserCustomization = false
         displayMode = .iconOnly
+    }
+}
+
+/// Hosts the bar in the titlebar and tells it whether it is light or dark.
+///
+/// A hosting view in a titlebar accessory never updated SwiftUI's colour scheme
+/// from its own appearance: it kept the one it had when it was created, before
+/// it was in the window, so the bar drew in the app-wide appearance rather than
+/// the window's, and didn't follow a light/dark switch. AppKit does report the
+/// change here, so the scheme is set from it explicitly.
+final class BarHostingView: NSHostingView<AnyView> {
+    /// The bar's content. Set this, not `rootView`.
+    var bar = AnyView(EmptyView()) { didSet { refresh() } }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refresh()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        refresh()
+    }
+
+    var colorScheme: ColorScheme {
+        effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .dark : .light
+    }
+
+    private func refresh() {
+        rootView = AnyView(bar.environment(\.colorScheme, colorScheme))
     }
 }

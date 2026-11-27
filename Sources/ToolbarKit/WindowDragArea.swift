@@ -84,7 +84,7 @@ public struct TitlebarButtonStyle: ButtonStyle {
                 .padding(.horizontal, 2)
                 .background {
                     RoundedRectangle(cornerRadius: 6)
-                        .fill(Color.primary.opacity(configuration.isPressed ? 0.16 : (hovering && isEnabled ? 0.08 : 0)))
+                        .fill(Color.primary.opacity(isEnabled ? (configuration.isPressed ? 0.16 : (hovering ? 0.08 : 0)) : 0))   // a disabled button doesn't react
                 }
                 .contentShape(Rectangle())
                 .onHover { hovering = $0 }

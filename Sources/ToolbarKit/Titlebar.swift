@@ -83,11 +83,14 @@ private struct TitlebarTitleModifier: ViewModifier {
 }
 
 /// The bar's content as hosted in the titlebar: the modifier's environment,
-/// except whether the window is active and whether it is light or dark, which
-/// are read where the bar actually is. Copied from the content, they went
-/// stale: the bar stayed dimmed in an active window, and after an appearance
-/// change it kept the old colours (white text on a light bar) until something
-/// else in the bar changed.
+/// except what depends on the window the bar is actually in: whether it is
+/// active, and light or dark. Copied from the content, those went stale: the
+/// bar stayed dimmed in an active window, and after a light/dark switch it kept
+/// the old colours (white text on a light bar).
+///
+/// The overrides go *inside* the copied environment: the modifier closest to a
+/// view wins, so applied outside it they were overruled by the copy. Light or
+/// dark comes from `BarHostingView`, which reads it off AppKit.
 private struct HostedBar: View {
     let content: AnyView
     let environment: EnvironmentValues
@@ -96,9 +99,9 @@ private struct HostedBar: View {
 
     var body: some View {
         content
-            .environment(\.self, environment)
             .environment(\.appearsActive, appearsActive)
             .environment(\.colorScheme, colorScheme)
+            .environment(\.self, environment)
     }
 }
 
