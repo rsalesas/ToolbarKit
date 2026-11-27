@@ -91,7 +91,7 @@ ContentView()
 Swift Package Manager:
 
 ```swift
-.package(url: "https://github.com/rsalesas/ToolbarKit.git", from: "0.1.3")
+.package(url: "https://github.com/rsalesas/ToolbarKit.git", from: "0.1.4")
 ```
 
 ## Demo
@@ -105,12 +105,13 @@ open Examples/TitlebarDemo/build/TitlebarDemo.app
 
 ## Status
 
-Version 0.1.3, macOS only. It has been checked on macOS 27, including with real mouse input:
+Version 0.1.4, macOS only. It has been checked on macOS 27, including with real mouse input:
 - clicks in the bar reach your views;
 - dragging the bar moves the window, and double-clicking it zooms;
 - the window buttons work, including full screen;
 - in full screen the bar sits at the top of the screen and its controls take clicks, and leaving full screen restores it with the window buttons;
 - live resizing shows no lag;
+- switching between light and dark while the window is open repaints the bar in the new colours;
 - in a window with no titlebar (borderless, as tests and snapshots usually host a view) the bar is left out rather than crashing.
 
 Not yet checked:

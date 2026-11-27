@@ -61,6 +61,7 @@ final class WindowObserverView: NSView {
     var size: TitlebarSize = .large
     var onChange: (TitlebarMetrics) -> Void = { _ in }
     private var tokens: [NSObjectProtocol] = []
+    private var appearanceObservation: NSKeyValueObservation?
     private var lastMetrics = TitlebarMetrics()
     /// The last height measured outside full screen, where the toolbar moves
     /// into a window of its own and the content's titlebar band is empty.
@@ -78,8 +79,16 @@ final class WindowObserverView: NSView {
         super.viewDidMoveToWindow()
         for token in tokens { NotificationCenter.default.removeObserver(token) }
         tokens = []
+        appearanceObservation = nil
         guard let window else { return }
         configure()
+        // The titlebar accessory doesn't follow an appearance change made while the
+        // window is open (System Settings, or NSApp.appearance): the bar kept the
+        // colours it launched with, black text on a dark bar. Hand it the window's.
+        appearanceObservation = window.observe(\.effectiveAppearance, options: [.initial, .new]) { [weak self] window, _ in
+            let appearance = window.effectiveAppearance
+            DispatchQueue.main.async { self?.barHost.appearance = appearance }
+        }
         let names: [Notification.Name] = [
             NSWindow.didResizeNotification,
             NSWindow.didEnterFullScreenNotification,

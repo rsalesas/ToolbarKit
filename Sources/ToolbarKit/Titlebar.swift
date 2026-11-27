@@ -83,18 +83,22 @@ private struct TitlebarTitleModifier: ViewModifier {
 }
 
 /// The bar's content as hosted in the titlebar: the modifier's environment,
-/// except whether the window is active, which is read where the bar actually
-/// is. Copied from the content, it was sometimes left stale and the bar stayed
-/// dimmed in an active window.
+/// except whether the window is active and whether it is light or dark, which
+/// are read where the bar actually is. Copied from the content, they went
+/// stale: the bar stayed dimmed in an active window, and after an appearance
+/// change it kept the old colours (white text on a light bar) until something
+/// else in the bar changed.
 private struct HostedBar: View {
     let content: AnyView
     let environment: EnvironmentValues
     @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         content
             .environment(\.self, environment)
             .environment(\.appearsActive, appearsActive)
+            .environment(\.colorScheme, colorScheme)
     }
 }
 
